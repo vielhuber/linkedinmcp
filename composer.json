@@ -1,0 +1,22 @@
+{
+    "name": "vielhuber/linkedinmcp",
+    "description": "Minimal PHP helper and MCP server for LinkedIn posting and member data portability.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "vielhuber/simplemcp": "^1.1.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "vielhuber\\linkedinmcp\\": "src/"
+        }
+    },
+    "bin": [
+        "src/mcp-server.php"
+    ],
+    "scripts": {
+        "lint": "find src -name '*.php' -print0 | xargs -0 -n1 php -l"
+    }
+}
