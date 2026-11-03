@@ -18,8 +18,6 @@ $linkedin->posts(start: 0);
 $linkedin->activity(startTime: $processedAt, count: 10);
 $linkedin->memberAuthorization();
 $linkedin->createPost(text: 'your approved text');
-$linkedin->createPost(text: 'your approved text', articleUrl: 'https://example.com', title: 'your title');
-$linkedin->createPost(text: 'your approved text', mediaUrn: $mediaUrn);
 $linkedin->updatePost(postUrn: $postUrn, text: 'your approved replacement');
 $linkedin->deletePost(postUrn: $postUrn);
 $linkedin->uploadImage(filePath: '/absolute/path/to/image.png');
@@ -27,18 +25,21 @@ $linkedin->uploadVideo(filePath: '/absolute/path/to/video.mp4');
 $linkedin->videoStatus(videoUrn: $mediaUrn);
 ```
 
-set `LINKEDIN_POSTING_ACCESS_TOKEN` and `LINKEDIN_MEMBER_ACCESS_TOKEN` privately (or pass `postingAccessToken:` and `memberAccessToken:` to the constructor). only the token for the functions being used is required.
+two separate apps and tokens:
 
-- posting app: sign in with linkedin using openid connect + share on linkedin; scopes `openid profile w_member_social`.
-- separate member app: member data portability api (member), member authorization code (3-legged), scope `r_dma_portability_self_serve`. eligibility is region-dependent; self-service access is for the app administrator's own data. never replace the posting token or reuse member-app ids as posting authors.
+| app                                         | token environment variable      | scopes                           |
+| ------------------------------------------- | ------------------------------- | -------------------------------- |
+| posting: openid connect + share on linkedin | `LINKEDIN_POSTING_ACCESS_TOKEN` | `openid profile w_member_social` |
+| member data portability api (member)        | `LINKEDIN_MEMBER_ACCESS_TOKEN`  | `r_dma_portability_self_serve`   |
 
-php oauth: create one `Authorization(clientId: ..., clientSecret: ..., redirectUri: ...)` per app. use `url(state: $state, scopes: $scopes)`, verify persisted unpredictable state, then `exchangeCode($code)` and store credentials privately. `refreshToken($refreshToken)` requires an actually issued refresh token; otherwise repeat consent after expiry. these helpers are not mcp tools.
+member access is region-dependent and limited to the app administrator's own data. keep both apps' identities separate. api versions: posting `202610`, member `202312`; override with `LINKEDIN_POSTING_VERSION` / `LINKEDIN_MEMBER_VERSION`.
 
-independent api versions: posting `202610`, member `202312`; override through `LINKEDIN_POSTING_VERSION` / `LINKEDIN_MEMBER_VERSION` or the constructor. marketing and portability have different active versions.
+php oauth: one `Authorization(clientId: ..., clientSecret: ..., redirectUri: ...)` per app; `url($state, $scopes)`, verify state, `exchangeCode($code)`. refresh only with an issued refresh token. oauth helpers are not mcp tools.
 
-`posts()` selects `MEMBER_SHARE_INFO`; `snapshot()` accepts other [snapshot domains](https://learn.microsoft.com/en-us/linkedin/dma/member-data-portability/shared/snapshot-domain). `start` is a page index: follow pages beyond inaccurate totals until the documented no-data response (http 404). exports may be delayed; there is no home feed or foreign-profile access. `activity()` retains changes collected after consent for 28 days: continue from the latest `processedAt`, deduplicate `activityId`, use `capturedAt` for event time, poll at most hourly.
-
-uploads return a media `id`, not a published post. videos are uploaded in ordered parts and finalized; wait for `videoStatus()` to report `AVAILABLE`. image processing checks may need permissions beyond `w_member_social`. posts support text, one medium or an article, with `PUBLIC` / `CONNECTIONS` visibility. edits change commentary only; edits/deletion require an exact share or ugcpost urn. approve content and targets first; uncertain writes are never automatically retried.
+- snapshots: page index `start`; no-data response is http 404. no home feed.
+- activity: 28 days after consent; cursor `processedAt`, deduplicate `activityId`, poll at most hourly.
+- uploads return `id`, not a post; videos must be `AVAILABLE`. image processing checks may require extra permissions.
+- approve writes first. edits change commentary only; use exact share/ugcpost urns. never blindly retry uncertain writes.
 
 ## mcp
 
