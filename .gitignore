@@ -3,3 +3,4 @@
 /.env
 /composer.lock
 /mcp-server.log
+/package-lock.json
