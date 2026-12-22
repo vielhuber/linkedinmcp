@@ -8,5 +8,5 @@
         "format": "prettier --write .",
         "format:check": "prettier --check ."
     },
-    "version": "0.1.2"
+    "version": "0.1.3"
 }
